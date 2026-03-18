@@ -1,0 +1,476 @@
+ from flask import Flask, request
+import sqlite3
+import datetime
+import requests
+
+app = Flask(__name__)
+
+# ---------------- DATABASE ---------------- #
+
+def init_db():
+    conn = sqlite3.connect("growmore.db")
+    c = conn.cursor()
+
+    c.execute("""CREATE TABLE IF NOT EXISTS leads(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    email TEXT,
+    message TEXT,
+    date TEXT)""")
+
+    c.execute("""CREATE TABLE IF NOT EXISTS blog(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT,
+    content TEXT)""")
+
+    conn.commit()
+    conn.close()
+
+init_db()
+
+# ---------------- HOME ---------------- #
+
+@app.route("/",methods=["GET","POST"])
+def home():
+
+    if request.method=="POST":
+
+        name=request.form["name"]
+        email=request.form["email"]
+        message=request.form["message"]
+
+        conn=sqlite3.connect("growmore.db")
+        c=conn.cursor()
+
+        c.execute("INSERT INTO leads(name,email,message,date) VALUES(?,?,?,?)",
+                  (name,email,message,str(datetime.date.today())))
+
+        conn.commit()
+        conn.close()
+
+    return """
+
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Grow More Agency</title>
+
+<style>
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+
+body{
+background:#0f172a;
+color:white;
+scroll-behavior:smooth
+}
+
+header{
+display:flex;
+justify-content:space-between;
+padding:20px 10%;
+background:#020617
+}
+
+nav a{
+margin-left:20px;
+color:white;
+text-decoration:none
+}
+
+section{
+padding:100px 10%
+}
+
+/* HERO */
+
+.hero{
+text-align:center;
+padding:180px 20px;
+background:
+linear-gradient(rgba(0,0,0,0.6),rgba(0,0,0,0.6)),
+url("https://images.unsplash.com/photo-1557838923-2985c318be48");
+background-size:cover;
+background-attachment:fixed
+}
+
+.hero h1{
+font-size:60px;
+margin-bottom:20px
+}
+
+button{
+background:#38bdf8;
+padding:14px 25px;
+border:none;
+cursor:pointer
+}
+
+/* SERVICES */
+
+.services{
+background:
+linear-gradient(rgba(0,0,0,0.8),rgba(0,0,0,0.8)),
+url("https://images.unsplash.com/photo-1460925895917-afdab827c52f");
+background-size:cover;
+background-attachment:fixed
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+gap:25px
+}
+
+.card{
+background:#111827;
+padding:30px;
+border-radius:10px;
+transition:0.3s
+}
+
+.card:hover{
+transform:translateY(-8px)
+}
+
+/* PRICING */
+
+.pricing{
+background:
+linear-gradient(rgba(0,0,0,0.8),rgba(0,0,0,0.8)),
+url("https://images.unsplash.com/photo-1551288049-bebda4e38f71");
+background-size:cover;
+background-attachment:fixed
+}
+
+.price{
+background:#1e293b;
+padding:40px;
+border-radius:10px;
+text-align:center
+}
+
+/* CONTACT */
+
+.contact{
+background:
+linear-gradient(rgba(0,0,0,0.8),rgba(0,0,0,0.8)),
+url("https://images.unsplash.com/photo-1559028012-481c04fa702d");
+background-size:cover;
+background-attachment:fixed
+}
+
+input,textarea{
+width:100%;
+padding:12px;
+margin:10px 0
+}
+
+/* CHATBOT */
+
+#chatbot{
+position:fixed;
+bottom:20px;
+right:20px;
+background:#111827;
+padding:20px;
+width:260px;
+border-radius:10px
+}
+
+/* SEO */
+
+#seo_result{
+margin-top:15px
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h2>Grow More</h2>
+
+<nav>
+
+<a href="/">Home</a>
+<a href="/dashboard">Dashboard</a>
+<a href="/blog">Blog</a>
+
+</nav>
+
+</header>
+
+<section class="hero">
+
+<h1>Grow Your Business Online</h1>
+
+<p>Digital Marketing • Ads • SEO • Lead Generation</p>
+
+<button onclick="document.getElementById('contact').scrollIntoView()">Get Started</button>
+
+</section>
+
+<section class="services">
+
+<h2>Services</h2>
+
+<div class="grid">
+
+<div class="card">Social Media Marketing</div>
+<div class="card">Google Ads / Meta Ads</div>
+<div class="card">SEO Optimization</div>
+<div class="card">Website Development</div>
+<div class="card">Content Marketing</div>
+<div class="card">Branding & Creative</div>
+<div class="card">Lead Generation</div>
+
+</div>
+
+</section>
+
+<section class="pricing">
+
+<h2>Pricing</h2>
+
+<div class="grid">
+
+<div class="price">
+
+<h3>Starter</h3>
+<h2>₹10,000/month</h2>
+
+<p>8 Social Media Posts</p>
+<p>Page Management</p>
+<p>Basic Ads</p>
+
+</div>
+
+<div class="price">
+
+<h3>Growth</h3>
+<h2>₹25,000/month</h2>
+
+<p>16 Posts</p>
+<p>Ads Management</p>
+<p>SEO Basics</p>
+
+</div>
+
+<div class="price">
+
+<h3>Premium</h3>
+<h2>₹50,000+/month</h2>
+
+<p>Full Marketing</p>
+<p>Ads + SEO</p>
+<p>Website Optimization</p>
+
+</div>
+
+</div>
+
+</section>
+
+<section>
+
+<h2>SEO Audit Tool</h2>
+
+<input id="url" placeholder="Enter Website URL">
+
+<button onclick="seo()">Analyze</button>
+
+<div id="seo_result"></div>
+
+</section>
+
+<section id="contact" class="contact">
+
+<h2>Contact Us</h2>
+
+<form method="POST">
+
+<input name="name" placeholder="Name">
+<input name="email" placeholder="Email">
+
+<textarea name="message" placeholder="Your project"></textarea>
+
+<button>Submit</button>
+
+</form>
+
+</section>
+
+<div id="chatbot">
+
+<h3>AI Assistant</h3>
+
+<div id="chatbox"></div>
+
+<input id="chatinput" placeholder="Ask something">
+
+<button onclick="chat()">Send</button>
+
+</div>
+
+<script>
+
+function chat(){
+
+let input=document.getElementById("chatinput").value
+let box=document.getElementById("chatbox")
+
+box.innerHTML+="<p>You: "+input+"</p>"
+
+let reply="Our team will help you grow your business."
+
+if(input.includes("price"))
+reply="Our packages start from ₹10,000/month."
+
+box.innerHTML+="<p>AI: "+reply+"</p>"
+
+}
+
+function seo(){
+
+let url=document.getElementById("url").value
+
+fetch("/seo",{
+method:"POST",
+headers:{"Content-Type":"application/x-www-form-urlencoded"},
+body:"url="+url
+})
+
+.then(r=>r.json())
+.then(data=>{
+
+document.getElementById("seo_result").innerHTML=
+"Title: "+data.title+" | Page Size: "+data.length
+
+})
+
+}
+
+</script>
+
+</body>
+
+</html>
+
+"""
+
+# ---------------- SEO ---------------- #
+
+@app.route("/seo",methods=["POST"])
+def seo():
+
+    url=request.form["url"]
+
+    try:
+
+        r=requests.get(url)
+
+        title="Unknown"
+
+        if "<title>" in r.text:
+            title=r.text.split("<title>")[1].split("</title>")[0]
+
+        return {"title":title,"length":len(r.text)}
+
+    except:
+
+        return {"title":"Error","length":0}
+
+# ---------------- BLOG ---------------- #
+
+@app.route("/blog",methods=["GET","POST"])
+def blog():
+
+    conn=sqlite3.connect("growmore.db")
+    c=conn.cursor()
+
+    if request.method=="POST":
+
+        title=request.form["title"]
+        content=request.form["content"]
+
+        c.execute("INSERT INTO blog(title,content) VALUES(?,?)",(title,content))
+        conn.commit()
+
+    posts=c.execute("SELECT * FROM blog").fetchall()
+
+    html="<h1>Grow More Blog</h1>"
+
+    html+="""<form method='POST'>
+<input name='title' placeholder='Title'>
+<textarea name='content'></textarea>
+<button>Publish</button>
+</form>"""
+
+    for p in posts:
+        html+=f"<h3>{p[1]}</h3><p>{p[2]}</p>"
+
+    return html
+
+# ---------------- DASHBOARD ---------------- #
+
+@app.route("/dashboard")
+def dashboard():
+
+    conn=sqlite3.connect("growmore.db")
+    c=conn.cursor()
+
+    leads=c.execute("SELECT * FROM leads").fetchall()
+
+    html="<h1>Grow More CRM</h1>"
+
+    for lead in leads:
+        html+=f"<p>{lead[1]} | {lead[2]} | {lead[3]}</p>"
+
+    html+="""<h2>Generate Proposal</h2>
+
+<form action="/proposal" method="POST">
+
+<input name="name" placeholder="Client Name">
+<input name="service" placeholder="Service">
+
+<button>Create Proposal</button>
+
+</form>"""
+
+    return html
+
+# ---------------- PROPOSAL ---------------- #
+
+@app.route("/proposal",methods=["POST"])
+def proposal():
+
+    name=request.form["name"]
+    service=request.form["service"]
+
+    return f"""
+
+<h1>Proposal for {name}</h1>
+
+<p>Service: {service}</p>
+
+<p>
+
+Grow More will provide complete digital marketing strategy including
+SEO, paid advertising, content marketing, and lead generation.
+
+Estimated Monthly Investment: ₹50,000+
+
+</p>
+
+"""
+
+# ---------------- RUN ---------------- #
+
+if __name__=="__main__":
+    app.run(debug=True)
